@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Drainage Monitoring System</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .map-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            height: calc(100vh - 140px);
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .node-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+            transition: all 0.3s;
+        }
+        
+        .node-card.alert {
+            border-left-color: #dc3545;
+            background: #fff5f5;
+        }
+        
+        .node-card.warning {
+            border-left-color: #ffc107;
+            background: #fffef5;
+        }
+        
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .node-id {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-badge.normal {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-badge.alert {
+            background: #f8d7da;
+            color: #721c24;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .node-data {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .data-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .data-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        
+        .data-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .alert-card {
+            background: #fff5f5;
+            border: 2px solid #dc3545;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            animation: slideIn 0.5s;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .alert-title {
+            font-weight: bold;
+            color: #dc3545;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .alert-icon {
+            font-size: 20px;
+        }
+        
+        .alert-details {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 8px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+        
+        /* Leaflet popup custom styling */
+        .custom-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .custom-popup h3 {
+            margin: 0 0 10px 0;
+            color: #667eea;
+        }
+        
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .map-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌊 Smart Drainage Monitoring System</h1>
+        <p>Real-time Blockage Detection & Alert System</p>
+    </div>
+    
+    <div class="container">
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="card">
+                <h2>📊 System Stats</h2>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalNodes">0</div>
+                        <div class="stat-label">Total Nodes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="activeNodes">0</div>
+                        <div class="stat-label">Active Nodes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalAlerts">0</div>
+                        <div class="stat-label">Total Alerts</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="lastUpdate">--:--</div>
+                        <div class="stat-label">Last Update</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🚨 Active Alerts</h2>
+                <div id="alertsContainer">
+                    <div class="loading">No active alerts</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📍 Node Status</h2>
+                <div id="nodesContainer">
+                    <div class="loading">Waiting for data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    
+    <script>
+        // Initialize map centered on India (change coordinates to your location)
+        const map = L.map('map').setView([19.9975, 73.7898], 16);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // Store markers
+        const markers = {};
+        let blockageLine = null;
+        
+        // Custom marker icons
+        const greenIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+        
+        const redIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+        
+        const yellowIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-yellow.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+        
+        function getMarkerIcon(status) {
+            switch(status) {
+                case 'alert': return redIcon;
+                case 'warning': return yellowIcon;
+                default: return greenIcon;
+            }
+        }
+        
+        function updateMap(nodes) {
+            nodes.forEach(node => {
+                const position = [node.lat, node.lon];
+                
+                if (markers[node.id]) {
+                    // Update existing marker
+                    markers[node.id].setLatLng(position);
+                    markers[node.id].setIcon(getMarkerIcon(node.status));
+                } else {
+                    // Create new marker
+                    markers[node.id] = L.marker(position, {
+                        icon: getMarkerIcon(node.status)
+                    }).addTo(map);
+                }
+                
+                // Update popup content
+                const popupContent = `
+                    <div class="custom-popup">
+                        <h3>${node.id}</h3>
+                        <p><strong>Water Level:</strong> ${node.level.toFixed(1)} cm</p>
+                        <p><strong>Flow Rate:</strong> ${node.flow.toFixed(1)} L/min</p>
+                        <p><strong>Battery:</strong> ${node.battery.toFixed(0)}%</p>
+                        <p><strong>Status:</strong> <span style="color: ${node.status === 'alert' ? 'red' : node.status === 'warning' ? 'orange' : 'green'}">${node.status.toUpperCase()}</span></p>
+                        <p><small>${new Date(node.timestamp).toLocaleString()}</small></p>
+                    </div>
+                `;
+                markers[node.id].bindPopup(popupContent);
+            });
+        }
+        
+        function drawBlockageLine(blockageData) {
+            // Remove old line
+            if (blockageLine) {
+                map.removeLayer(blockageLine);
+            }
+            
+            if (blockageData.blockage) {
+                const upstream = blockageData.upstream;
+                const downstream = blockageData.downstream;
+                
+                blockageLine = L.polyline([
+                    [upstream.lat, upstream.lon],
+                    [downstream.lat, downstream.lon]
+                ], {
+                    color: 'red',
+                    weight: 4,
+                    opacity: 0.7,
+                    dashArray: '10, 10',
+                    className: 'pulse-line'
+                }).addTo(map);
+                
+                // Add popup to line
+                blockageLine.bindPopup(`
+                    <div class="custom-popup">
+                        <h3 style="color: red;">⚠️ BLOCKAGE DETECTED</h3>
+                        <p>Between ${upstream.id} and ${downstream.id}</p>
+                        <p><strong>Level Difference:</strong> ${blockageData.level_diff.toFixed(1)} cm</p>
+                        <p><strong>Flow Difference:</strong> ${blockageData.flow_diff.toFixed(1)} L/min</p>
+                        <p><strong>Severity:</strong> ${blockageData.severity}</p>
+                    </div>
+                `);
+            }
+        }
+        
+        function updateNodesDisplay(nodes) {
+            const container = document.getElementById('nodesContainer');
+            
+            if (nodes.length === 0) {
+                container.innerHTML = '<div class="loading">No nodes detected</div>';
+                return;
+            }
+            
+            container.innerHTML = nodes.map(node => `
+                <div class="node-card ${node.status}">
+                    <div class="node-header">
+                        <div class="node-id">${node.id}</div>
+                        <div class="status-badge ${node.status}">${node.status}</div>
+                    </div>
+                    <div class="node-data">
+                        <div class="data-item">
+                            <div class="data-label">Water Level</div>
+                            <div class="data-value">${node.level.toFixed(1)} <small>cm</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Flow Rate</div>
+                            <div class="data-value">${node.flow.toFixed(1)} <small>L/min</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Battery</div>
+                            <div class="data-value">${node.battery.toFixed(0)} <small>%</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Location</div>
+                            <div class="data-value" style="font-size: 11px;">${node.lat.toFixed(4)}, ${node.lon.toFixed(4)}</div>
+                        </div>
+                    </div>
+                    <div class="timestamp">Updated: ${new Date(node.timestamp).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+        
+        function updateAlertsDisplay(blockageData) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (!blockageData.blockage) {
+                container.innerHTML = '<div class="loading">No active alerts ✓</div>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="alert-card">
+                    <div class="alert-title">
+                        <span class="alert-icon">🚨</span>
+                        BLOCKAGE DETECTED
+                    </div>
+                    <div class="alert-details">
+                        <p><strong>Location:</strong> Between ${blockageData.upstream.id} and ${blockageData.downstream.id}</p>
+                        <p><strong>Upstream Level:</strong> ${blockageData.upstream.level.toFixed(1)} cm</p>
+                        <p><strong>Downstream Level:</strong> ${blockageData.downstream.level.toFixed(1)} cm</p>
+                        <p><strong>Level Difference:</strong> ${blockageData.level_diff.toFixed(1)} cm</p>
+                        <p><strong>Flow Difference:</strong> ${blockageData.flow_diff.toFixed(1)} L/min</p>
+                        <p><strong>Severity:</strong> <span style="color: ${blockageData.severity === 'HIGH' ? 'red' : 'orange'}">${blockageData.severity}</span></p>
+                    </div>
+                    <div class="timestamp">Detected: ${new Date(blockageData.timestamp).toLocaleString()}</div>
+                </div>
+            `;
+        }
+        
+        function updateStats(stats) {
+            document.getElementById('totalNodes').textContent = stats.total_nodes || 0;
+            document.getElementById('activeNodes').textContent = stats.active_nodes || 0;
+            document.getElementById('totalAlerts').textContent = stats.total_alerts || 0;
+            
+            const lastUpdate = new Date(stats.last_update);
+            document.getElementById('lastUpdate').textContent = lastUpdate.toLocaleTimeString();
+        }
+        
+        // Fetch and update data
+        async function fetchData() {
+            try {
+                // Fetch nodes data
+                const nodesResponse = await fetch('/api/nodes');
+                const nodes = await nodesResponse.json();
+                
+                // Fetch blockage status
+                const blockageResponse = await fetch('/api/blockage');
+                const blockageData = await blockageResponse.json();
+                
+                // Fetch stats
+                const statsResponse = await fetch('/api/stats');
+                const stats = await statsResponse.json();
+                
+                // Update UI
+                updateMap(nodes);
+                updateNodesDisplay(nodes);
+                updateAlertsDisplay(blockageData);
+                updateStats(stats);
+                drawBlockageLine(blockageData);
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+        
+        // Initial fetch
+        fetchData();
+        
+        // Update every 2 seconds
+        setInterval(fetchData, 2000);
+        
+        // Add CSS animation for pulse effect
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes dash {
+                to {
+                    stroke-dashoffset: -100;
+                }
+            }
+            .pulse-line {
+                animation: dash 2s linear infinite;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Drainage Monitoring System - Google Maps</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .map-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            height: calc(100vh - 140px);
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .node-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+            transition: all 0.3s;
+        }
+        
+        .node-card.alert {
+            border-left-color: #dc3545;
+            background: #fff5f5;
+        }
+        
+        .node-card.warning {
+            border-left-color: #ffc107;
+            background: #fffef5;
+        }
+        
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .node-id {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-badge.normal {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-badge.alert {
+            background: #f8d7da;
+            color: #721c24;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .node-data {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .data-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .data-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        
+        .data-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .alert-card {
+            background: #fff5f5;
+            border: 2px solid #dc3545;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            animation: slideIn 0.5s;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .alert-title {
+            font-weight: bold;
+            color: #dc3545;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .alert-icon {
+            font-size: 20px;
+        }
+        
+        .alert-details {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 8px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+        
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .map-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌊 Smart Drainage Monitoring System</h1>
+        <p>Real-time Blockage Detection & Alert System - Google Maps</p>
+    </div>
+    
+    <div class="container">
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="card">
+                <h2>📊 System Stats</h2>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalNodes">0</div>
+                        <div class="stat-label">Total Nodes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="activeNodes">0</div>
+                        <div class="stat-label">Active Nodes</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalAlerts">0</div>
+                        <div class="stat-label">Total Alerts</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="lastUpdate">--:--</div>
+                        <div class="stat-label">Last Update</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🚨 Active Alerts</h2>
+                <div id="alertsContainer">
+                    <div class="loading">No active alerts</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📍 Node Status</h2>
+                <div id="nodesContainer">
+                    <div class="loading">Waiting for data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ⚠️ REPLACE WITH YOUR GOOGLE MAPS API KEY
+        const GOOGLE_MAPS_API_KEY = 'YOUR_API_KEY_HERE';
+        
+        let map;
+        let markers = {};
+        let blockageLine = null;
+        
+        // Initialize Google Maps
+        function initMap() {
+            // Center map on India (change to your location)
+            map = new google.maps.Map(document.getElementById('map'), {
+                center: { lat: 19.9975, lng: 73.7898 },
+                zoom: 16,
+                mapTypeControl: true,
+                streetViewControl: true,
+                fullscreenControl: true
+            });
+            
+            // Start fetching data after map is ready
+            fetchData();
+            setInterval(fetchData, 2000);
+        }
+        
+        function getMarkerIcon(status) {
+            const baseUrl = 'http://maps.google.com/mapfiles/ms/icons/';
+            switch(status) {
+                case 'alert': return baseUrl + 'red-dot.png';
+                case 'warning': return baseUrl + 'yellow-dot.png';
+                default: return baseUrl + 'green-dot.png';
+            }
+        }
+        
+        function updateMap(nodes) {
+            nodes.forEach(node => {
+                const position = { lat: node.lat, lng: node.lon };
+                
+                if (markers[node.id]) {
+                    // Update existing marker
+                    markers[node.id].setPosition(position);
+                    markers[node.id].setIcon(getMarkerIcon(node.status));
+                } else {
+                    // Create new marker
+                    markers[node.id] = new google.maps.Marker({
+                        position: position,
+                        map: map,
+                        title: node.id,
+                        icon: getMarkerIcon(node.status),
+                        animation: google.maps.Animation.DROP
+                    });
+                }
+                
+                // Update info window content
+                const infoContent = `
+                    <div style="font-family: Arial; padding: 10px; min-width: 200px;">
+                        <h3 style="margin: 0 0 10px 0; color: #667eea;">${node.id}</h3>
+                        <p style="margin: 5px 0;"><strong>Water Level:</strong> ${node.level.toFixed(1)} cm</p>
+                        <p style="margin: 5px 0;"><strong>Flow Rate:</strong> ${node.flow.toFixed(1)} L/min</p>
+                        <p style="margin: 5px 0;"><strong>Battery:</strong> ${node.battery.toFixed(0)}%</p>
+                        <p style="margin: 5px 0;"><strong>Status:</strong> <span style="color: ${node.status === 'alert' ? 'red' : node.status === 'warning' ? 'orange' : 'green'}; font-weight: bold;">${node.status.toUpperCase()}</span></p>
+                        <p style="margin: 5px 0; font-size: 12px; color: #666;">${new Date(node.timestamp).toLocaleString()}</p>
+                    </div>
+                `;
+                
+                const infoWindow = new google.maps.InfoWindow({
+                    content: infoContent
+                });
+                
+                markers[node.id].addListener('click', () => {
+                    infoWindow.open(map, markers[node.id]);
+                });
+                
+                // Bounce animation for alert status
+                if (node.status === 'alert') {
+                    markers[node.id].setAnimation(google.maps.Animation.BOUNCE);
+                } else {
+                    markers[node.id].setAnimation(null);
+                }
+            });
+        }
+        
+        function drawBlockageLine(blockageData) {
+            // Remove old line
+            if (blockageLine) {
+                blockageLine.setMap(null);
+            }
+            
+            if (blockageData.blockage) {
+                const upstream = blockageData.upstream;
+                const downstream = blockageData.downstream;
+                
+                const lineCoordinates = [
+                    { lat: upstream.lat, lng: upstream.lon },
+                    { lat: downstream.lat, lng: downstream.lon }
+                ];
+                
+                blockageLine = new google.maps.Polyline({
+                    path: lineCoordinates,
+                    geodesic: true,
+                    strokeColor: '#FF0000',
+                    strokeOpacity: 0.8,
+                    strokeWeight: 4,
+                    map: map
+                });
+                
+                // Add info window to line
+                const infoContent = `
+                    <div style="font-family: Arial; padding: 10px;">
+                        <h3 style="margin: 0 0 10px 0; color: red;">⚠️ BLOCKAGE DETECTED</h3>
+                        <p style="margin: 5px 0;">Between ${upstream.id} and ${downstream.id}</p>
+                        <p style="margin: 5px 0;"><strong>Level Difference:</strong> ${blockageData.level_diff.toFixed(1)} cm</p>
+                        <p style="margin: 5px 0;"><strong>Flow Difference:</strong> ${blockageData.flow_diff.toFixed(1)} L/min</p>
+                        <p style="margin: 5px 0;"><strong>Severity:</strong> ${blockageData.severity}</p>
+                    </div>
+                `;
+                
+                const infoWindow = new google.maps.InfoWindow({
+                    content: infoContent,
+                    position: {
+                        lat: (upstream.lat + downstream.lat) / 2,
+                        lng: (upstream.lon + downstream.lon) / 2
+                    }
+                });
+                
+                google.maps.event.addListener(blockageLine, 'click', (event) => {
+                    infoWindow.setPosition(event.latLng);
+                    infoWindow.open(map);
+                });
+            }
+        }
+        
+        function updateNodesDisplay(nodes) {
+            const container = document.getElementById('nodesContainer');
+            
+            if (nodes.length === 0) {
+                container.innerHTML = '<div class="loading">No nodes detected</div>';
+                return;
+            }
+            
+            container.innerHTML = nodes.map(node => `
+                <div class="node-card ${node.status}">
+                    <div class="node-header">
+                        <div class="node-id">${node.id}</div>
+                        <div class="status-badge ${node.status}">${node.status}</div>
+                    </div>
+                    <div class="node-data">
+                        <div class="data-item">
+                            <div class="data-label">Water Level</div>
+                            <div class="data-value">${node.level.toFixed(1)} <small>cm</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Flow Rate</div>
+                            <div class="data-value">${node.flow.toFixed(1)} <small>L/min</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Battery</div>
+                            <div class="data-value">${node.battery.toFixed(0)} <small>%</small></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">Location</div>
+                            <div class="data-value" style="font-size: 11px;">${node.lat.toFixed(4)}, ${node.lon.toFixed(4)}</div>
+                        </div>
+                    </div>
+                    <div class="timestamp">Updated: ${new Date(node.timestamp).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+        
+        function updateAlertsDisplay(blockageData) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (!blockageData.blockage) {
+                container.innerHTML = '<div class="loading">No active alerts ✓</div>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="alert-card">
+                    <div class="alert-title">
+                        <span class="alert-icon">🚨</span>
+                        BLOCKAGE DETECTED
+                    </div>
+                    <div class="alert-details">
+                        <p><strong>Location:</strong> Between ${blockageData.upstream.id} and ${blockageData.downstream.id}</p>
+                        <p><strong>Upstream Level:</strong> ${blockageData.upstream.level.toFixed(1)} cm</p>
+                        <p><strong>Downstream Level:</strong> ${blockageData.downstream.level.toFixed(1)} cm</p>
+                        <p><strong>Level Difference:</strong> ${blockageData.level_diff.toFixed(1)} cm</p>
+                        <p><strong>Flow Difference:</strong> ${blockageData.flow_diff.toFixed(1)} L/min</p>
+                        <p><strong>Severity:</strong> <span style="color: ${blockageData.severity === 'HIGH' ? 'red' : 'orange'}">${blockageData.severity}</span></p>
+                    </div>
+                    <div class="timestamp">Detected: ${new Date(blockageData.timestamp).toLocaleString()}</div>
+                </div>
+            `;
+        }
+        
+        function updateStats(stats) {
+            document.getElementById('totalNodes').textContent = stats.total_nodes || 0;
+            document.getElementById('activeNodes').textContent = stats.active_nodes || 0;
+            document.getElementById('totalAlerts').textContent = stats.total_alerts || 0;
+            
+            const lastUpdate = new Date(stats.last_update);
+            document.getElementById('lastUpdate').textContent = lastUpdate.toLocaleTimeString();
+        }
+        
+        async function fetchData() {
+            try {
+                const nodesResponse = await fetch('/api/nodes');
+                const nodes = await nodesResponse.json();
+                
+                const blockageResponse = await fetch('/api/blockage');
+                const blockageData = await blockageResponse.json();
+                
+                const statsResponse = await fetch('/api/stats');
+                const stats = await statsResponse.json();
+                
+                updateMap(nodes);
+                updateNodesDisplay(nodes);
+                updateAlertsDisplay(blockageData);
+                updateStats(stats);
+                drawBlockageLine(blockageData);
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+    </script>
+    
+    <!-- Load Google Maps API -->
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY_HERE&callback=initMap">
+    </script>
+</body>
+</html>
