@@ -206,7 +206,7 @@ void testLeds() {
   
   // Test Hall LED
   Serial.print("   Testing Hall LED... ");
-  digitalWrite(LED_HALL, HIGH);sxtftggtfzXXgftgfcgtfc
+  digitalWrite(LED_HALL, HIGH);
   delay(500);
   digitalWrite(LED_HALL, LOW);
   Serial.println("Check");
